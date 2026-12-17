@@ -4,6 +4,8 @@ Train, fine-tune & serve a small edge/on-device language model from scratch.
 
 ## Try it (public, no install)
 
+**Interactive Benchmark & Observability Dashboard (GitHub Pages):** **[https://manva-niso.github.io/ForgeLM/](https://manva-niso.github.io/ForgeLM/)** — live-rendered training curves, INT4/ONNX quantization trade-offs, SLO matrix, and load-test metrics.
+
 **Hosted demo (LIVE):** **https://forgelm-dep.streamlit.app/** — type a prompt,
 get a story. No install, no account. Free (Streamlit Community Cloud).
 Alternative hosting path (HF Space, free CPU basic): `deploy/space/` +
