@@ -31,7 +31,7 @@ st.caption(
     "own GPT (RMSNorm/RoPE/SwiGLU), LoRA fine-tuned, QLoRA int4 export ≤8MB."
 )
 
-prompt = st.text_area("Prompt", placeholder=EXAMPLES[0], height=100)
+prompt = st.text_area("Prompt", key="prompt", placeholder=EXAMPLES[0], height=100)
 col1, col2 = st.columns(2)
 max_tokens = col1.slider("Max tokens", 16, 128, 64, 8)
 temperature = col2.slider("Temperature", 0.2, 1.5, 0.8, 0.1)
