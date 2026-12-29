@@ -51,9 +51,7 @@ if st.button("Generate", type="primary"):
 
 with st.expander("Example prompts"):
     for ex in EXAMPLES:
-        if st.button(ex, key=ex):
-            st.session_state["prompt"] = ex
-            st.rerun()
+        st.button(ex, key=ex, on_click=lambda e=ex: st.session_state.update(prompt=e))
 
 st.divider()
 st.caption("Source + docs: github.com/manva-niso/ForgeLM")
