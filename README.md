@@ -11,9 +11,12 @@
 ## Architecture Highlights
 
 - **Pretrained From Scratch**: 5.25M-parameter GPT-style transformer (`vocab 4096`, `d=256`, `4 heads`, `4 layers`, `ctx 128/256`) trained on TinyStories with pinned SHA-256 eval reproducibility.
+- **GitHub Releases Weight Distribution**: All 5 model artifacts are hosted on [`models-v1`](https://github.com/manva-niso/ForgeLM/releases/tag/models-v1) (untracked from Git), checksummed in `models/manifest.json`, and fetched via `python scripts/download_models.py`.
 - **Domain-Aligned LoRA SFT & QLoRA**: Story-domain LoRA SFT (`r=8, alpha=16`) achieves `2.00` eval loss; block-wise INT4 quantization shrinks the shipped model from `20.0 MB` FP32 to **`6.27 MB`** (meeting the `<= 8 MB` edge footprint target).
-- **Dual Serving Runtimes**: Supports KV-cached **PyTorch** (`123.1 tok/s` FP32 decode / `101.0 tok/s` INT8 decode) and portable **ONNX Runtime** (`FP32` and `INT8`).
-- **Production API Guardrails**: FastAPI service with rate limiting (`slowapi`), Prometheus metrics (`/metrics`), health/readiness probes (`/healthz`, `/readyz`), and 11 documented ADRs (`docs/decisions/`).
+- **Dual Serving Runtimes**: Supports KV-cached **PyTorch** (`123.1 tok/s` FP32 decode / `101.0 tok/s` INT8 decode) and portable **ONNX Runtime** (`dynamic_shapes` export, `FP32` and `INT8`).
+- **Hardened FastAPI Serving & Tests**: **84 passed, 1 skipped** (`pytest`, incl. 11/11 API security tests). Fail-closed `FORGE_LM_API_TOKEN` (`503` if unset unless `FORGE_LM_ALLOW_ANON=1`), `body.model` allowlist with constant Prometheus metric label, `context_length` cap on `prompt + max_tokens`, `slowapi` rate limiting, `/healthz`, `/readyz`, `/metrics`, and fixed Streamlit `on_click` callback.
+
+> **Known limitations / backlog:** Auto-download weights on cold startup in `Engine.from_checkpoint()` / Streamlit Cloud, verify Streamlit public sharing (avoid login redirect), move CPU-bound `engine.generate()` off the async event loop (`asyncio.to_thread`), add KV-cache to ONNX, and resolve conflicting size/latency figures across legacy benchmark notes.
 
 ## Measured Benchmarks
 
