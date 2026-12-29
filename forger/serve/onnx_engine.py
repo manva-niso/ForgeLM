@@ -30,13 +30,15 @@ def export_onnx(
     ctx = context_length or model.config.context_length
     model.eval()
     x = torch.zeros((1, ctx), dtype=torch.long)
+    batch_dim = torch.export.Dim("batch")
+    seq_dim = torch.export.Dim("seq", min=1, max=ctx)
     torch.onnx.export(
         model,
         (x,),
         str(out),
         input_names=["input_ids"],
         output_names=["logits"],
-        dynamic_axes={"input_ids": {0: "batch", 1: "seq"}, "logits": {0: "batch", 1: "seq"}},
+        dynamic_shapes={"idx": {0: batch_dim, 1: seq_dim}},
         opset_version=opset,
         do_constant_folding=True,
     )
