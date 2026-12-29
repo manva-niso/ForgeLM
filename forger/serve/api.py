@@ -32,6 +32,7 @@ from forger.serve.engine import Engine
 log = logging.getLogger("forgelm.api")
 
 MODEL_ID = "forgelm-sft-story"
+ALLOWED_MODELS = frozenset({MODEL_ID})
 DEFAULT_CKPT = os.environ.get("FORGE_LM_CKPT", "models/forgelm-sft-story")
 DEFAULT_TOKENIZER = os.environ.get("FORGE_LM_TOKENIZER", "artifacts/tokenizer")
 RATE_LIMIT = os.environ.get("FORGE_LM_RATE_LIMIT", "10/minute")
@@ -91,8 +92,16 @@ class CompletionResponse(BaseModel):
 
 
 def require_auth(authorization: str | None = Header(default=None)) -> str:
-    token = os.environ.get("FORGE_LM_API_TOKEN")
-    if token and authorization != f"Bearer {token}":
+    token = os.environ.get("FORGE_LM_API_TOKEN", "").strip()
+    allow_anon = os.environ.get("FORGE_LM_ALLOW_ANON", "").strip() == "1"
+    if not token:
+        if allow_anon:
+            return ""
+        raise HTTPException(
+            status_code=503,
+            detail="Server misconfigured: FORGE_LM_API_TOKEN must be set (or FORGE_LM_ALLOW_ANON=1 for local dev).",
+        )
+    if authorization != f"Bearer {token}":
         raise HTTPException(status_code=401, detail="Invalid API key")
     return authorization or ""
 
@@ -155,24 +164,38 @@ def create_app(
         body: CompletionRequest,
         auth: str = Depends(require_auth),
     ) -> CompletionResponse:
+        if body.model not in ALLOWED_MODELS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unknown model '{body.model}'. Allowed: {sorted(ALLOWED_MODELS)}",
+            )
         engine = get_engine()
+        ctx_len = engine.model.config.context_length
+        prompt_ids = engine.tokenizer.encode(body.prompt)
+        if len(prompt_ids) >= ctx_len:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Prompt length ({len(prompt_ids)} tokens) exceeds context length ({ctx_len}).",
+            )
+        effective_max_tokens = min(body.max_tokens, ctx_len - len(prompt_ids))
         start = time.monotonic()
         text, ids, stats = engine.generate(
             body.prompt,
-            max_tokens=body.max_tokens,
+            max_tokens=effective_max_tokens,
             top_k=body.top_k,
             temperature=body.temperature,
             seed=body.seed,
         )
         elapsed = time.monotonic() - start
-        LATENCY.labels(body.model).observe(elapsed)
+        # Always use server-validated constant MODEL_ID to prevent metric cardinality DoS.
+        LATENCY.labels(MODEL_ID).observe(elapsed)
         prompt_tokens = len(ids) - stats["generated_tokens"]
-        GENERATED_TOKENS.labels(body.model).inc(stats["generated_tokens"])
+        GENERATED_TOKENS.labels(MODEL_ID).inc(stats["generated_tokens"])
         log.info("completion %d tokens in %.1fms", stats["generated_tokens"], elapsed * 1000)
         return CompletionResponse(
             id=f"cmpl-{uuid.uuid4().hex[:12]}",
             created=int(time.time()),
-            model=body.model,
+            model=MODEL_ID,
             choices=[Choice(text=text[len(body.prompt) :], finish_reason="length" if stats["context_limited"] else "stop")],
             usage=Usage(
                 prompt_tokens=prompt_tokens,

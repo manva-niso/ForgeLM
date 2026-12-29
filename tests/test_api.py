@@ -29,8 +29,12 @@ def client():
 
     api_mod._engine = engine
     api_mod.MODEL_LOADED.set(1)
-    with TestClient(app) as c:
-        yield c
+    os.environ["FORGE_LM_ALLOW_ANON"] = "1"
+    try:
+        with TestClient(app) as c:
+            yield c
+    finally:
+        os.environ.pop("FORGE_LM_ALLOW_ANON", None)
 
 
 @pytest.fixture
@@ -124,3 +128,23 @@ def test_metrics(client):
     assert r.status_code == 200
     assert "forgelm_http_requests_total" in r.text
     assert "forgelm_completion_latency_seconds" in r.text
+
+
+def test_auth_fails_closed_when_token_unset(client):
+    prev_anon = os.environ.pop("FORGE_LM_ALLOW_ANON", None)
+    prev_tok = os.environ.pop("FORGE_LM_API_TOKEN", None)
+    try:
+        r = client.post("/v1/completions", json={"prompt": "the cat"})
+        assert r.status_code == 503
+    finally:
+        if prev_anon is not None:
+            os.environ["FORGE_LM_ALLOW_ANON"] = prev_anon
+        if prev_tok is not None:
+            os.environ["FORGE_LM_API_TOKEN"] = prev_tok
+
+
+def test_unknown_model_rejected(client):
+    r = client.post("/v1/completions", json={"model": "attacker-random-label", "prompt": "the cat"})
+    assert r.status_code == 400
+    metrics = client.get("/metrics").text
+    assert "attacker-random-label" not in metrics
