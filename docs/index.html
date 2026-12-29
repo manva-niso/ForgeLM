@@ -31,6 +31,14 @@
   </header>
 
   <main class="mx-auto max-w-7xl space-y-6 px-6 py-6">
+    <!-- Environment & Reproducibility Strip -->
+    <section class="flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+      <span class="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1">torch 2.13.0+cpu</span>
+      <span class="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1">onnxruntime 1.29.0</span>
+      <span class="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1">seed 0 · pinned eval corpus SHA-256</span>
+      <a href="https://github.com/manva-niso/ForgeLM/blob/main/models/manifest.json" target="_blank" rel="noreferrer" class="rounded-full border border-violet-500/40 bg-violet-500/10 px-2.5 py-1 text-violet-300 hover:bg-violet-500/20">Artifact SHA-256 Manifest ↗</a>
+    </section>
+
     <!-- KPI Row -->
     <section id="kpiGrid" class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6"></section>
 
@@ -66,6 +74,15 @@
         </div>
         <div class="h-72"><canvas id="servingChart"></canvas></div>
       </div>
+    </section>
+
+    <!-- Pareto Trade-off + Load Test + SLO -->
+    <section class="card p-5">
+      <div class="mb-3">
+        <h2 class="text-sm font-semibold text-white">Runtime Pareto Trade-off (Artifact Size vs. Decode Speed)</h2>
+        <p class="text-xs text-slate-400">Lower X (smaller MB) &amp; higher Y (faster tok/s) is better — highlights why Torch cached beats ONNX without KV-cache</p>
+      </div>
+      <div class="h-64"><canvas id="paretoChart"></canvas></div>
     </section>
 
     <!-- Load Test + Quantization -->
@@ -210,7 +227,7 @@
           </div>
         `).join('');
 
-        mountChart('loadChart', {
+        document.getElementById('loadChart') && mountChart('loadChart', {
           type: 'bar',
           data: {
             labels: ['p50', 'p95', 'p99'],
@@ -224,6 +241,26 @@
             responsive: true, maintainAspectRatio: false,
             plugins: { legend: { display: false } },
             scales: { y: { min: 0, title: { display: true, text: 'ms (20 concurrent workers)' } } }
+          }
+        });
+
+        mountChart('paretoChart', {
+          type: 'scatter',
+          data: {
+            datasets: d.serving_variants.map((v, i) => ({
+              label: v.variant,
+              data: [{ x: v.size_mb, y: v.tok_s }],
+              backgroundColor: ['#8b5cf6', '#38bdf8', '#34d399', '#fbbf24'][i % 4],
+              pointRadius: 9,
+              pointHoverRadius: 12
+            }))
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+              x: { title: { display: true, text: 'Artifact Size (MB) — lower is better' }, min: 0, max: 25 },
+              y: { title: { display: true, text: 'Decode Speed (tok/s) — higher is better' }, min: 0 }
+            }
           }
         });
 

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "artifacts": [
+    {
+      "path": "models/forgelm-baseline/model.pt",
+      "size_bytes": 25469045,
+      "size_mb": 24.29,
+      "sha256": "df39df35e85382782378c7984a8ba94353c14001def75849bf60d6d2b72e8ee9"
+    },
+    {
+      "path": "models/forgelm-4bit/model_4bit.pt",
+      "size_bytes": 6861813,
+      "size_mb": 6.54,
+      "sha256": "0ae33fd011a5c101708082c1caff3b30c90a481e6e569f4f9f129c64718fa19e"
+    },
+    {
+      "path": "models/forgelm-sft-story/model.pt",
+      "size_bytes": 21272625,
+      "size_mb": 20.29,
+      "sha256": "6f7eb8e57d86b3bfe62f186db014a78a8f77ff7d2861873a871e1a0579f5fa6f"
+    },
+    {
+      "path": "models/forgelm-sft-story-4bit/model_4bit.pt",
+      "size_bytes": 6861813,
+      "size_mb": 6.54,
+      "sha256": "7ca915f5c437b2f2a36ca4381e2d735127f2210cb737910b4d506e8fdaba9a2a"
+    },
+    {
+      "path": "artifacts/onnx/model.onnx.data",
+      "size_bytes": 21299200,
+      "size_mb": 20.31,
+      "sha256": "dcd6d7e72a7640deeac3439fe5aabe52a23f9b09671a84c9937c8409a452c4cb"
+    }
+  ]
+}
