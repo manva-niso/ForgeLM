@@ -4,14 +4,10 @@ Usage:
   python scripts/download_models.py --verify-only   # verify local artifacts
   python scripts/download_models.py                 # download missing/mismatched assets
 
-To publish the Release assets once `gh` is authenticated:
-  gh release create models-v1 \\
-    models/forgelm-baseline/model.pt#forgelm-baseline-model.pt \\
-    models/forgelm-4bit/model_4bit.pt#forgelm-4bit-model_4bit.pt \\
-    models/forgelm-sft-story/model.pt#forgelm-sft-story-model.pt \\
-    models/forgelm-sft-story-4bit/model_4bit.pt#forgelm-sft-story-4bit-model_4bit.pt \\
-    artifacts/onnx/model.onnx.data#model.onnx.data \\
-    --title "ForgeLM Model Artifacts v1" --notes "Checksums tracked in models/manifest.json"
+Published Release:
+  https://github.com/manva-niso/ForgeLM/releases/tag/models-v1
+  (Copy files to unique asset names before `gh release create models-v1 ...`,
+  since `file#label` sets only the display label, not the download filename.)
 """
 
 from __future__ import annotations

@@ -18,9 +18,11 @@ htmlcov/
 checkpoints/
 runs/
 /data/
+*.pt
 *.pth
 *.safetensors
 *.onnx
+*.onnx.data
 
 # OS
 .DS_Store
