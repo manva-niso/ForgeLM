@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import time
+import urllib.request
+from pathlib import Path
 
 import torch
 
@@ -10,6 +14,34 @@ from forger.eval.generation import sample_token
 from forger.model.checkpoint import load_model_from_checkpoint
 from forger.model.gpt import GPT, Cache
 from forger.tokenizer.bpe import BPETokenizer
+
+
+def _ensure_checkpoint_weights(ckpt_dir: str) -> None:
+    """Auto-download missing checkpoint weights from GitHub Releases (SHA-256 verified)."""
+    ckpt_path = Path(ckpt_dir)
+    if (ckpt_path / "model.pt").exists() or (ckpt_path / "model_4bit.pt").exists():
+        return
+    repo_root = Path(__file__).resolve().parents[2]
+    manifest_path = repo_root / "models" / "manifest.json"
+    if not manifest_path.exists():
+        return
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    base_url = manifest["release_base_url"].rstrip("/")
+    norm_target = ckpt_path.as_posix().rstrip("/")
+    for entry in manifest.get("artifacts", []):
+        art_rel = Path(entry["path"])
+        if art_rel.parent.as_posix().rstrip("/") == norm_target or (
+            repo_root / art_rel.parent
+        ).resolve() == ckpt_path.resolve():
+            dest = repo_root / art_rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            url = f"{base_url}/{entry['asset_name']}"
+            urllib.request.urlretrieve(url, dest)
+            digest = hashlib.sha256(dest.read_bytes()).hexdigest()
+            if digest != entry["sha256"] or dest.stat().st_size != entry["size_bytes"]:
+                dest.unlink(missing_ok=True)
+                raise RuntimeError(f"Checksum mismatch for downloaded artifact {entry['asset_name']}")
+            return
 
 
 class Engine:
@@ -20,6 +52,7 @@ class Engine:
 
     @classmethod
     def from_checkpoint(cls, ckpt_dir: str, tokenizer_dir: str = "artifacts/tokenizer") -> Engine:
+        _ensure_checkpoint_weights(ckpt_dir)
         return cls(load_model_from_checkpoint(ckpt_dir), BPETokenizer.load(tokenizer_dir))
 
     def reset(self) -> None:
